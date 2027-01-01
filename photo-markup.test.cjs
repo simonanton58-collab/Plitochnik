@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const M=require('./photo-markup.js');
+const src='data:image/png;base64,AAAA';
+const pen={kind:'pen',points:[[.2,.3],[.4,.8]],color:'#123456',width:.005};
+const rect={kind:'rect',points:[[-.2,.3],[1.2,.8]],color:'#ff0000',width:.02};
+const text={kind:'text',points:[[.5,.4]],text:'<bad>& 1200 мм',color:'#ffffff',width:.003};
+assert.deepEqual(M.normalize([rect])[0].points,[[0,.3],[1,.8]]);
+assert.equal(M.normalize([pen,{kind:'bogus',points:[[0,0]]}]).length,1);
+assert.equal(M.normalize([{...pen,color:'injection',width:100}])[0].color,'#ffda35');
+const svg=M.svg(src,[pen,rect,text],1000,600);
+assert.match(svg,/<polyline/);assert.match(svg,/<rect/);assert.match(svg,/&lt;bad&gt;&amp;/);assert.ok(!svg.includes('<bad>'));assert.equal(M.svg('https://example.com/a.jpg',[pen],100,100),'');
+const dim=M.layer([{kind:'dimension',points:[[.2,.3],[.8,.3]],text:'1200 мм',width:.006,color:'#ffda35'}],800,600);
+assert.equal((dim.match(/<polygon/g)||[]).length,2);assert.ok(dim.includes('1200 мм'));
+assert.equal(M.normalize(Array.from({length:300},()=>pen)).length,250);
+console.log('PhotoMarkup: normalized coordinates, geometry, SVG, escaping, dimensions, limits OK');
